@@ -174,6 +174,8 @@ async function loadTransactions(since: string): Promise<Loaded<TxRow[]>> {
       const more = await moreInTab("transactions");
       if (more) {
         const parsed = (await parse<TxPage>("transactions", more.html, more.url)) as Loaded<TxPage>;
+        // Amazon's robot check can appear mid-scroll: stop and say so, don't carry on quietly.
+        if ("blocked" in parsed) return parsed;
         if ("ok" in parsed) add(parsed.ok.rows);
       }
       // Two tries in a row with nothing new: that's all there is.
@@ -338,6 +340,7 @@ async function handle(msg: Request): Promise<unknown> {
         }
         return { page, got };
       };
+      const parts: string[] = [];
       try {
         const listAddress = listUrl(new Date().getFullYear());
         let list = await readAmazon(listAddress, "list");
@@ -347,7 +350,7 @@ async function handle(msg: Request): Promise<unknown> {
           list = await readInTab(listAddress, "list");
           parsed = (await parse<ListPage>("list", list.html, list.url)) as Loaded<ListPage>;
         }
-        const parts = [`== Your Orders${useTab ? " (tab)" : ""} ==\n${await outlineOf(list)}`];
+        parts.push(`== Your Orders${useTab ? " (tab)" : ""} ==\n${await outlineOf(list)}`);
         const ids = "ok" in parsed ? parsed.ok.orders.filter((o) => !o.orderId.startsWith("D")).slice(0, 5).map((o) => o.orderId) : [];
         let first: string | null = null;
         for (const id of ids) {
@@ -372,6 +375,11 @@ async function handle(msg: Request): Promise<unknown> {
           tx = await readInTab(TRANSACTIONS.url, "transactions");
         }
         parts.push(`== Transactions${useTab ? " (tab)" : ""} ==\n${await outlineOf(tx)}`);
+        return { outline: parts.join("\n\n") };
+      } catch (e) {
+        // Whatever was read so far is still worth having, with the reason it stopped.
+        const why = e instanceof TabClosedError ? "the tab was closed" : e instanceof Error ? e.message : "unknown";
+        parts.push(`== Stopped: ${why} ==`);
         return { outline: parts.join("\n\n") };
       } finally {
         await closeTab();

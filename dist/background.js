@@ -618,7 +618,7 @@ async function runSync(deps, opts = {}) {
 }
 
 // src/background.ts
-var VERSION = "0.5.3";
+var VERSION = "0.5.4";
 var AMAZON = "https://www.amazon.com";
 var ALARM = "sync";
 var EVERY_MINUTES = 6 * 60;
@@ -735,6 +735,7 @@ async function loadTransactions(since) {
       const more = await moreInTab("transactions");
       if (more) {
         const parsed = await parse("transactions", more.html, more.url);
+        if ("blocked" in parsed) return parsed;
         if ("ok" in parsed) add(parsed.ok.rows);
       }
       stale = rows.size === before ? stale + 1 : 0;
@@ -875,6 +876,7 @@ async function handle(msg) {
         }
         return { page, got };
       };
+      const parts = [];
       try {
         const listAddress = listUrl((/* @__PURE__ */ new Date()).getFullYear());
         let list = await readAmazon(listAddress, "list");
@@ -884,8 +886,8 @@ async function handle(msg) {
           list = await readInTab(listAddress, "list");
           parsed = await parse("list", list.html, list.url);
         }
-        const parts = [`== Your Orders${useTab ? " (tab)" : ""} ==
-${await outlineOf(list)}`];
+        parts.push(`== Your Orders${useTab ? " (tab)" : ""} ==
+${await outlineOf(list)}`);
         const ids = "ok" in parsed ? parsed.ok.orders.filter((o) => !o.orderId.startsWith("D")).slice(0, 5).map((o) => o.orderId) : [];
         let first = null;
         for (const id of ids) {
@@ -914,6 +916,10 @@ ${first}`);
         }
         parts.push(`== Transactions${useTab ? " (tab)" : ""} ==
 ${await outlineOf(tx)}`);
+        return { outline: parts.join("\n\n") };
+      } catch (e) {
+        const why = e instanceof TabClosedError ? "the tab was closed" : e instanceof Error ? e.message : "unknown";
+        parts.push(`== Stopped: ${why} ==`);
         return { outline: parts.join("\n\n") };
       } finally {
         await closeTab();

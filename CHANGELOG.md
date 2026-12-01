@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.5.4]
+
+### Fixed
+- **Amazon's robot check while loading older transactions stops the sync and says so.** Before,
+  the sync ended as if nothing more was there ("Transactions back to …" stopped short and nothing
+  was found).
+- **Copy Page Outline keeps what it read** when it hits a problem, with the reason at the end,
+  instead of "Couldn't read it".
+
 ## [0.5.3]
 
 ### Fixed
