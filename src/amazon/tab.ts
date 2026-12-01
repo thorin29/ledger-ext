@@ -51,7 +51,9 @@ function probe(kind: PageKind): { ready: boolean; html: string; url: string } {
   const has = (s: string) => !!d.querySelector(s);
   const text = d.body?.innerText ?? "";
   let ready = d.readyState === "complete";
-  if (has('form[name="signIn"], #ap_email, #ap_password, #captchacharacters, #tmms-challenge, form#checkpointForm')) ready = true;
+  // A real sign-in or robot-check page is done loading; a sign-in box hidden in an ordinary page isn't.
+  const signinPage = has('form[name="signIn"], #ap_email') && /sign[- ]?in/i.test(d.title);
+  if (signinPage || has("#captchacharacters, #tmms-challenge, form#checkpointForm")) ready = true;
   else if (kind === "list") {
     // Every order box unlocked (has content), or no orders this year.
     const locked = [...d.querySelectorAll(".csd-encrypted-sensitive")].filter((el) => !el.children.length && !(el.textContent ?? "").trim());

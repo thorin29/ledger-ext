@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.5.5]
+
+### Fixed
+- **No more false robot checks.** Pages were taken for a sign-in or robot check when Amazon's
+  hidden script text or a hidden sign-in box matched, which made syncs stop short and outlines
+  come back blank. Only what a page actually shows counts now: the address, the check's own form,
+  a sign-in page's title, or the text on a short page.
+- The tab no longer reads a page early because of a hidden sign-in box.
+- **Copy Page Outline** always gives the page, noting if it looked like a check and why.
+
 ## [0.5.4]
 
 ### Fixed

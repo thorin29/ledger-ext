@@ -150,6 +150,8 @@ describe("blocked pages", () => {
     expect(blocked(page("captcha.html"), "https://www.amazon.com/your-orders/orders")).toBe("captcha");
     expect(blocked(page("checkpoint.html"), "https://www.amazon.com/cpe/yourpayments/transactions")).toBe("captcha");
     expect(blocked(page("orders-list.html"), BASE)).toBeNull();
+    // Hidden sign-in boxes and puzzle text in scripts or templates don't make a page a check.
+    expect(blocked(page("hidden-check-text.html"), "https://www.amazon.com/cpe/yourpayments/transactions")).toBeNull();
   });
 });
 

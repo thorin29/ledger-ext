@@ -69,10 +69,12 @@ export const PRODUCT = {
 
 export const BLOCKED = {
   signinUrl: /\/ap\/(?:signin|mfa|cvf)|\/ax\/claim/,
-  signin: ['form[name="signIn"]', "#ap_email", "#ap_password", 'form[action*="/ap/signin"]'],
+  signin: ['form[name="signIn"]', 'form[action*="/ap/signin"]', "#ap_email", "#ap_password"],
+  /** A sign-in page's title; a sign-in box hidden in an ordinary page doesn't make it one. */
+  signinTitle: /sign[- ]?in/i,
   captchaUrl: /validateCaptcha|\/errors\/|captcha/i,
   /** Amazon's robot checks: the old type-the-letters page and the newer "click to continue" checkpoint. */
-  captcha: ['form[action*="validateCaptcha"]', "#captchacharacters", 'img[src*="captcha"]', "#tmms-challenge", "form#checkpointForm", "#continueCheck"],
+  captcha: ['form[action*="validateCaptcha"]', "#captchacharacters", "#tmms-challenge", "form#checkpointForm"],
   captchaText: /enter the characters you see|type the characters|solve this puzzle|verify (?:that )?you(?:'re| are) (?:a )?human/i,
 };
 

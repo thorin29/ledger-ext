@@ -53,8 +53,25 @@ export function blockText(root: Node): string {
 
 /** A sign-in or captcha page instead of the page asked for. */
 export function blocked(doc: Document, url: string): Blocked {
-  if (BLOCKED.signinUrl.test(url) || first(doc, BLOCKED.signin)) return "signin";
-  if (BLOCKED.captchaUrl.test(url) || first(doc, BLOCKED.captcha) || BLOCKED.captchaText.test(doc.body?.textContent ?? "")) return "captcha";
+  const why = blockedWhy(doc, url);
+  return why ? why.kind : null;
+}
+
+/**
+ * Why a page counts as a sign-in or robot check, or null. Only what the page actually shows
+ * counts: the address, the check's own form, or visible text (never script or hidden templates,
+ * which ordinary Amazon pages carry).
+ */
+export function blockedWhy(doc: Document, url: string): { kind: Exclude<Blocked, null>; rule: string } | null {
+  if (BLOCKED.signinUrl.test(url)) return { kind: "signin", rule: "address" };
+  const signin = BLOCKED.signin.find((s) => doc.querySelector(s));
+  if (signin && BLOCKED.signinTitle.test(doc.title)) return { kind: "signin", rule: signin };
+  if (BLOCKED.captchaUrl.test(url)) return { kind: "captcha", rule: "address" };
+  const captcha = BLOCKED.captcha.find((s) => doc.querySelector(s));
+  if (captcha) return { kind: "captcha", rule: captcha };
+  const text = blockText(doc.body ?? doc.documentElement);
+  // A real check page is short; a long page that mentions a puzzle somewhere isn't one.
+  if (text.length < 3000 && BLOCKED.captchaText.test(text)) return { kind: "captcha", rule: "text" };
   return null;
 }
 

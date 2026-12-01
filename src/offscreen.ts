@@ -3,13 +3,16 @@
  * document: Amazon's scripts don't run and nothing loads. Only the parsed fields go back.
  */
 
-import { blocked, chargesIn, isCancelled, outline, ParseError, parseOrderDetails, parseOrderList, parseProductCategory, parseTransactions } from "./amazon/parse";
+import { blockedWhy, chargesIn, isCancelled, outline, ParseError, parseOrderDetails, parseOrderList, parseProductCategory, parseTransactions } from "./amazon/parse";
 
 type Msg = { target: "offscreen"; kind: "list" | "order" | "charges" | "category" | "transactions" | "outline"; html: string; url: string; orderId?: string };
 
 function handle(msg: Msg): unknown {
   const doc = new DOMParser().parseFromString(msg.html, "text/html");
-  const stop = blocked(doc, msg.url);
+  const why = blockedWhy(doc, msg.url);
+  // The outline is for troubleshooting: always give it, saying if the page looked like a check.
+  if (msg.kind === "outline") return { outline: (why ? `(looks like a ${why.kind} page: ${why.rule})\n` : "") + outline(doc) };
+  const stop = why?.kind ?? null;
   if (stop) return { blocked: stop };
   try {
     switch (msg.kind) {
@@ -24,8 +27,6 @@ function handle(msg: Msg): unknown {
         return { ok: parseTransactions(doc) };
       case "category":
         return { ok: parseProductCategory(doc) };
-      case "outline":
-        return { outline: outline(doc) };
     }
   } catch (e) {
     if (e instanceof ParseError) return { failed: e.section };

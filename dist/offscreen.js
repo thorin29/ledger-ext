@@ -55,10 +55,12 @@ var PRODUCT = {
 };
 var BLOCKED = {
   signinUrl: /\/ap\/(?:signin|mfa|cvf)|\/ax\/claim/,
-  signin: ['form[name="signIn"]', "#ap_email", "#ap_password", 'form[action*="/ap/signin"]'],
+  signin: ['form[name="signIn"]', 'form[action*="/ap/signin"]', "#ap_email", "#ap_password"],
+  /** A sign-in page's title; a sign-in box hidden in an ordinary page doesn't make it one. */
+  signinTitle: /sign[- ]?in/i,
   captchaUrl: /validateCaptcha|\/errors\/|captcha/i,
   /** Amazon's robot checks: the old type-the-letters page and the newer "click to continue" checkpoint. */
-  captcha: ['form[action*="validateCaptcha"]', "#captchacharacters", 'img[src*="captcha"]', "#tmms-challenge", "form#checkpointForm", "#continueCheck"],
+  captcha: ['form[action*="validateCaptcha"]', "#captchacharacters", "#tmms-challenge", "form#checkpointForm"],
   captchaText: /enter the characters you see|type the characters|solve this puzzle|verify (?:that )?you(?:'re| are) (?:a )?human/i
 };
 var OUTLINE_WORDS = [
@@ -200,9 +202,15 @@ function blockText(root) {
   walk(root);
   return out.join("").split("\n").map((l) => l.replace(/\s+/g, " ").trim()).filter(Boolean).join("\n");
 }
-function blocked(doc, url) {
-  if (BLOCKED.signinUrl.test(url) || first(doc, BLOCKED.signin)) return "signin";
-  if (BLOCKED.captchaUrl.test(url) || first(doc, BLOCKED.captcha) || BLOCKED.captchaText.test(doc.body?.textContent ?? "")) return "captcha";
+function blockedWhy(doc, url) {
+  if (BLOCKED.signinUrl.test(url)) return { kind: "signin", rule: "address" };
+  const signin = BLOCKED.signin.find((s) => doc.querySelector(s));
+  if (signin && BLOCKED.signinTitle.test(doc.title)) return { kind: "signin", rule: signin };
+  if (BLOCKED.captchaUrl.test(url)) return { kind: "captcha", rule: "address" };
+  const captcha = BLOCKED.captcha.find((s) => doc.querySelector(s));
+  if (captcha) return { kind: "captcha", rule: captcha };
+  const text = blockText(doc.body ?? doc.documentElement);
+  if (text.length < 3e3 && BLOCKED.captchaText.test(text)) return { kind: "captcha", rule: "text" };
   return null;
 }
 function idsIn(el) {
@@ -397,7 +405,10 @@ function parseTransactions(doc) {
 // src/offscreen.ts
 function handle(msg) {
   const doc = new DOMParser().parseFromString(msg.html, "text/html");
-  const stop = blocked(doc, msg.url);
+  const why = blockedWhy(doc, msg.url);
+  if (msg.kind === "outline") return { outline: (why ? `(looks like a ${why.kind} page: ${why.rule})
+` : "") + outline(doc) };
+  const stop = why?.kind ?? null;
   if (stop) return { blocked: stop };
   try {
     switch (msg.kind) {
@@ -412,8 +423,6 @@ function handle(msg) {
         return { ok: parseTransactions(doc) };
       case "category":
         return { ok: parseProductCategory(doc) };
-      case "outline":
-        return { outline: outline(doc) };
     }
   } catch (e) {
     if (e instanceof ParseError) return { failed: e.section };

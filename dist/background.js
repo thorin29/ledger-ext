@@ -107,7 +107,8 @@ function probe(kind) {
   const has = (s) => !!d.querySelector(s);
   const text = d.body?.innerText ?? "";
   let ready = d.readyState === "complete";
-  if (has('form[name="signIn"], #ap_email, #ap_password, #captchacharacters, #tmms-challenge, form#checkpointForm')) ready = true;
+  const signinPage = has('form[name="signIn"], #ap_email') && /sign[- ]?in/i.test(d.title);
+  if (signinPage || has("#captchacharacters, #tmms-challenge, form#checkpointForm")) ready = true;
   else if (kind === "list") {
     const locked = [...d.querySelectorAll(".csd-encrypted-sensitive")].filter((el) => !el.children.length && !(el.textContent ?? "").trim());
     const cards = d.querySelectorAll(".order-card, .js-order-card").length;
@@ -618,7 +619,7 @@ async function runSync(deps, opts = {}) {
 }
 
 // src/background.ts
-var VERSION = "0.5.4";
+var VERSION = "0.5.5";
 var AMAZON = "https://www.amazon.com";
 var ALARM = "sync";
 var EVERY_MINUTES = 6 * 60;
