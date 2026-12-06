@@ -2,7 +2,7 @@
 
 import { normalizeAddress, originPattern, LedgerError } from "../ledger/api";
 import { load, save, type Saved } from "../storage";
-import { countLines } from "../counts";
+import { summarize } from "../counts";
 
 declare const __VERSION__: string;
 
@@ -44,7 +44,6 @@ function nextLabel(ms: number): string {
   return d.toDateString() === new Date().toDateString() ? `About ${time}` : `Tomorrow about ${time}`;
 }
 
-const dayLabel = (iso: string | null | undefined) => (iso ? new Date(`${iso}T12:00:00`).toLocaleDateString([], { month: "short", day: "numeric" }) : "");
 
 function send<T = { ok?: boolean; error?: string; message?: string; outline?: string }>(msg: unknown): Promise<T> {
   return chrome.runtime.sendMessage(msg);
@@ -102,16 +101,21 @@ async function render() {
   const alarm = auto ? await chrome.alarms.get("sync") : undefined;
   $("next").textContent = !auto ? "Off" : alarm ? nextLabel(alarm.scheduledTime) : "Soon";
 
-  $("through").textContent = s.syncedThrough ? `Synced through ${dayLabel(s.syncedThrough)}${s.syncFrom ? ` · started from ${dayLabel(s.syncFrom)}` : ""}` : "";
+  const sum = summarize(s.lastCounts, { finished: !s.lastStatus || s.lastStatus === "ok", from: s.syncFrom, through: s.syncedThrough });
+  $("last-run").hidden = running || !sum.result;
+  $("run-result").textContent = sum.result;
+  $("run-result").className = `run-result ${sum.tone}`;
+  $("run-sentence").textContent = sum.sentence;
+  const items = (lines: string[]) =>
+    lines.map((line) => {
+      const li = document.createElement("li");
+      li.textContent = line;
+      return li;
+    });
+  $("run-lines").replaceChildren(...items(sum.lines));
+  $("run-lines").hidden = !sum.lines.length;
+  $("detail-lines").replaceChildren(...items(sum.details));
 
-  $("run-lines").replaceChildren(
-    ...countLines(s.lastCounts).map((line) => {
-      const p = document.createElement("p");
-      p.className = "muted small";
-      p.textContent = line;
-      return p;
-    }),
-  );
   // A sync that read little or nothing: offer the masked outline even without a problem shown.
   const c = s.lastCounts;
   $("outline-link").hidden = !c || currentAction === "outline" || !(c.unreadable > 0 || c.noChargeList > 0 || (c.unsplit ?? -1) > (c.found ?? 0) || (c.unsplit !== 0 && c.listed <= 1));

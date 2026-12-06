@@ -48,8 +48,8 @@
     </div>
 
     <div class="stats">
-      <div class="stat"><span class="num" id="split">0</span><span class="label">Charges split this month</span></div>
-      <div class="stat"><span class="num" id="waiting">0</span><span class="label">Waiting on bank</span></div>
+      <div class="stat"><span class="num" id="split">0</span><span class="label">Charges matched this month</span></div>
+      <div class="stat"><span class="num" id="waiting">0</span><span class="label">Waiting for bank</span></div>
     </div>
 
     <div class="card">
@@ -64,9 +64,14 @@
       </div>
     </div>
 
-    <div class="last-run">
-      <p class="muted small" id="through"></p>
-      <div id="run-lines"></div>
+    <div class="last-run" id="last-run" hidden>
+      <p class="run-title">Last Sync: <span class="run-result" id="run-result"></span></p>
+      <p class="small" id="run-sentence"></p>
+      <ul class="run-lines" id="run-lines"></ul>
+      <details class="run-details">
+        <summary>Details</summary>
+        <ul class="run-lines muted" id="detail-lines"></ul>
+      </details>
       <button class="link small-link" id="outline-link" hidden>Copy Page Outline</button>
     </div>
   </div>

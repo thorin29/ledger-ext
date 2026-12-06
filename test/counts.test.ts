@@ -1,26 +1,55 @@
-import { countLines } from "../src/counts";
+import { summarize } from "../src/counts";
 import { emptyCounts } from "../src/sync";
 
-describe("count lines", () => {
-  it("shows what was missing, what was read and what was split, zeros left out", () => {
-    const c = { ...emptyCounts(), unsplit: 25, found: 18, read: 30, noChargeList: 4, digital: 2, cancelled: 1, split: 18, items: 61, categorized: 58, usedTab: 1 };
-    expect(countLines(c)).toEqual([
-      "Unsplit 25 · Found 18 · Still missing 7",
-      "Orders read 30 · No charge list 4 · Skipped 3 (digital 2, cancelled 1)",
-      "Split 18 · Categories 58/61 · Read in a tab",
+describe("sync summary", () => {
+  it("says Completed when every charge was matched", () => {
+    const s = summarize({ ...emptyCounts(), unsplit: 7, found: 7, split: 7, read: 7, waiting: 1, items: 16, categorized: 15, usedTab: 1 }, { from: "2026-11-24", through: "2026-12-01" });
+    expect(s.result).toBe("Completed");
+    expect(s.tone).toBe("good");
+    expect(s.sentence).toBe("All 7 Amazon charges were matched to their orders.");
+    expect(s.lines).toEqual(["1 order is waiting for your bank to post the charge.", "1 item needs a category in Ledger."]);
+    expect(s.details).toEqual([
+      "Dates checked: Nov 24 – Dec 1",
+      "Charges looked for: 7 · found on Amazon: 7",
+      "Orders opened: 7",
+      "Items with a category: 15 of 16",
+      "Pages read in a background tab",
     ]);
   });
 
-  it("shows set-aside charges, other card digits and how far back the page loaded", () => {
-    const c = { ...emptyCounts(), unsplit: 6, found: 5, setAside: 2, digitsDiffer: 3, read: 4, split: 5, txBackTo: "2026-08-03" };
-    expect(countLines(c).slice(0, 2)).toEqual([
-      "Unsplit 6 · Found 5 · Still missing 1 · Set aside 2 · Other card digits 3",
-      "Transactions back to Aug 3 · Orders read 4",
+  it("says Incomplete and names what wasn't found and what's on hold", () => {
+    const s = summarize({ ...emptyCounts(), unsplit: 5, found: 0, setAside: 2, txBackTo: "2026-12-01", usedTab: 1 });
+    expect(s.result).toBe("Incomplete");
+    expect(s.tone).toBe("warn");
+    expect(s.sentence).toBe("0 of 5 Amazon charges were matched.");
+    expect(s.lines).toEqual([
+      "5 charges weren't found on Amazon. They stay as one line in Ledger and are tried again next sync.",
+      "2 charges are on hold: not found in earlier syncs, so they're tried again in 2 weeks.",
     ]);
+    expect(s.details).toContain("Amazon's payment history read back to: Dec 1");
   });
 
-  it("keeps it to one line when nothing is left", () => {
-    expect(countLines({ ...emptyCounts(), unsplit: 0 })).toEqual(["Nothing left to split"]);
-    expect(countLines(undefined)).toEqual([]);
+  it("says Nothing To Do when nothing was waiting", () => {
+    const s = summarize({ ...emptyCounts(), unsplit: 0 });
+    expect(s.result).toBe("Nothing To Do");
+    expect(s.sentence).toBe("No Amazon charges were waiting to be matched.");
+  });
+
+  it("says Stopped when the sync didn't finish", () => {
+    const s = summarize({ ...emptyCounts(), unsplit: 4, found: 1, split: 1 }, { finished: false });
+    expect(s.result).toBe("Stopped");
+    expect(s.sentence).toBe("It stopped early, after matching 1 charge.");
+    expect(s.lines).toEqual([]);
+  });
+
+  it("uses singular wording for one", () => {
+    const s = summarize({ ...emptyCounts(), unsplit: 1, found: 0, setAside: 1 });
+    expect(s.sentence).toBe("0 of 1 Amazon charge was matched.");
+    expect(s.lines[0]).toBe("1 charge wasn't found on Amazon. It stays as one line in Ledger and is tried again next sync.");
+    expect(s.lines[1]).toBe("1 charge is on hold: not found in earlier syncs, so it's tried again in 2 weeks.");
+  });
+
+  it("shows nothing before the first sync", () => {
+    expect(summarize(undefined).result).toBe("");
   });
 });

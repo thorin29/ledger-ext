@@ -38,6 +38,20 @@ To update, replace the `dist` folder with the new one and click the reload arrow
 - If Amazon signs you out, asks for a captcha, or changes its pages, the sync stops and both
   the popup and Ledger tell you.
 
+## Reading the popup
+
+The last sync shows one result:
+
+- **Completed:** every Amazon charge Ledger was waiting on was matched to its order and broken
+  into items.
+- **Incomplete:** some charges weren't found on Amazon. They stay as one line in Ledger and are
+  tried again next sync.
+- **Nothing To Do:** no Amazon charges were waiting.
+- **Stopped:** the sync ended early. The message above says why.
+
+Charges **on hold** weren't found in earlier syncs and are tried again in 2 weeks. **Details**
+has the numbers for troubleshooting.
+
 ## What it reads, keeps and sends
 
 - **Reads:** Amazon's order pages in its own background tab, and product pages with plain GET

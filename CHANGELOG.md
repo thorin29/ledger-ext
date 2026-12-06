@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.5.6]
+
+### Changed
+- **The last sync reads in plain words.** It leads with Completed, Incomplete, Nothing To Do or
+  Stopped and one sentence ("All 7 Amazon charges were matched to their orders"), then only what
+  needs attention: charges not found on Amazon, charges on hold, orders waiting for the bank,
+  items without a category. The troubleshooting numbers are under Details.
+- "Charges split this month" is now "Charges matched this month".
+
 ## [0.5.5]
 
 ### Fixed

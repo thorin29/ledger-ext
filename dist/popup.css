@@ -50,7 +50,13 @@ input:focus-visible, button:focus-visible { outline: 2px solid var(--accent); ou
 .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--good); }
 .muted { color: var(--muted); }
 .small { margin: 0; font-size: 13px; }
-.last-run { display: flex; flex-direction: column; gap: 2px; align-items: flex-start; }
+.last-run { display: flex; flex-direction: column; gap: 4px; align-items: flex-start; }
+.run-title { margin: 0; font-size: 15px; font-weight: 600; }
+.run-result.good { color: var(--good); }
+.run-result.warn { color: var(--warn-icon); }
+.run-lines { margin: 2px 0 0; padding-left: 18px; font-size: 13px; display: flex; flex-direction: column; gap: 2px; }
+.run-details { font-size: 13px; color: var(--muted); }
+.run-details summary { cursor: pointer; padding: 4px 0; }
 .small-link { margin-top: 4px; }
 
 .problem { display: flex; gap: 12px; padding: 16px; border-radius: 12px; background: var(--warn-bg); border: 1px solid var(--warn-line); }
